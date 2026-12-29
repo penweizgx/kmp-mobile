@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { getStored, setStored } from '@/utils/storage';
+import { getStored, removeStored, setStored } from '@/utils/storage';
 import zhCN from './zh-CN';
 import enUS from './en-US';
 import koKR from './ko-KR';
@@ -45,6 +45,10 @@ export function setLocale(locale: SupportedLocale, manual = true): void {
   if (manual) {
     setStored(LOCALE_MANUAL_KEY, true);
   }
+}
+
+export function clearManualLocale(): void {
+  removeStored(LOCALE_MANUAL_KEY);
 }
 
 export function applyTenantDefaultLocale(rawLocale?: string | null): void {

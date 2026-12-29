@@ -66,6 +66,49 @@ export interface DemoConfig {
   accounts: DemoAccount[];
 }
 
+export interface DemoLanguageEntry {
+  tenantId: string;
+  locale: string;
+  label: string;
+  href: string;
+  current: boolean;
+}
+
+const DEMO_LANGUAGE_SITES: ReadonlyArray<Omit<DemoLanguageEntry, 'current' | 'href'>> = [
+  { tenantId: '1000003', locale: 'zh-CN', label: '简体中文' },
+  { tenantId: '1000001', locale: 'en-US', label: 'English' },
+  { tenantId: '1000002', locale: 'ko-KR', label: '한국어' },
+];
+
+/**
+ * 返回多语言演示租户快捷入口：
+ * - 若当前为 `td<数字>.doixiao.com` 子域名，自动替换子域名并保留当前协议、端口与路径；
+ * - 否则在当前站点通过 `?tenantId=<数字>#/pages/auth/login` 切换，兼容本地与单域名部署。
+ */
+export function getDemoLanguageEntries(currentTenantId?: string | null): DemoLanguageEntry[] {
+  const normalized = currentTenantId?.trim() || null;
+  return DEMO_LANGUAGE_SITES.map((item) => {
+    let href = `https://td${item.tenantId}.doixiao.com`;
+    // #ifdef H5
+    if (typeof window !== 'undefined' && window.location) {
+      const { protocol, hostname, port, pathname } = window.location;
+      const portPart = port ? `:${port}` : '';
+      if (TENANT_SUBDOMAIN_PATTERN.test(hostname.trim().toLowerCase())) {
+        const nextHost = hostname.replace(/^td\d+/i, `td${item.tenantId}`);
+        href = `${protocol}//${nextHost}${portPart}${pathname}`;
+      } else {
+        href = `${protocol}//${hostname}${portPart}${pathname}?tenantId=${item.tenantId}#/pages/auth/login`;
+      }
+    }
+    // #endif
+    return {
+      ...item,
+      href,
+      current: normalized !== null && item.tenantId === normalized,
+    };
+  });
+}
+
 export interface TenantConfig {
   tenantId: string | null;
   tenantName: string | null;

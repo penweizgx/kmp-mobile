@@ -21,6 +21,25 @@
     <text class="login-title">{{ resolvedWelcomeTitle }}</text>
     <text class="login-sub">{{ resolvedWelcomeSubtitle }}</text>
 
+    <!-- Demo Environment Notice & Other Language Tenant Links -->
+    <view v-if="showDemoBanner" class="demo-banner" data-testid="kmp-demo-banner">
+      <text class="demo-banner__title">{{ $t('auth.demoBannerTitle') }}</text>
+      <view class="demo-banner__sites">
+        <text class="demo-banner__label">{{ $t('auth.demoOtherLanguages') }}:</text>
+        <view
+          v-for="site in demoLanguageEntries"
+          :key="site.tenantId"
+          class="demo-site-pill"
+          :class="{ 'demo-site-pill--current': site.current }"
+          :data-testid="`kmp-demo-site-${site.tenantId}`"
+          @click="openDemoLanguageSite(site)"
+        >
+          <text>{{ site.label }}</text>
+          <text v-if="site.current" class="demo-site-pill__cur">({{ $t('auth.demoCurrentBadge') }})</text>
+        </view>
+      </view>
+    </view>
+
     <view class="login-field">
       <text class="login-label">{{ $t('auth.phone') }}</text>
       <input
@@ -103,15 +122,18 @@ import { onLoad } from '@dcloudio/uni-app';
 import KmpBottomSheet from '@/components/KmpBottomSheet.vue';
 import KmpStatusPill from '@/components/KmpStatusPill.vue';
 import {
+  getDemoLanguageEntries,
   getTenantBadgeInitial,
   getTenantConfigApi,
   resolveDomainTenantId,
   type DemoAccount,
+  type DemoLanguageEntry,
   type TenantConfig,
 } from '@/api/auth';
 import {
   $t,
   applyTenantDefaultLocale,
+  clearManualLocale,
   currentLocale,
   setLocale,
   SUPPORT_LANGUAGES,
@@ -138,6 +160,11 @@ const currentLangShort = computed(
 const showDemoBanner = computed(() => Boolean(tenantConfig.value?.demo?.enabled));
 const demoAccounts = computed(() => tenantConfig.value?.demo?.accounts ?? []);
 const showDemoAccounts = computed(() => showDemoBanner.value && demoAccounts.value.length > 0);
+const demoLanguageEntries = computed(() =>
+  getDemoLanguageEntries(
+    tenantConfig.value?.tenantId != null ? String(tenantConfig.value.tenantId) : resolveDomainTenantId(),
+  ),
+);
 
 const brandInitial = computed(() =>
   tenantConfig.value?.tenantName ? getTenantBadgeInitial(tenantConfig.value.tenantName) : 'KMP',
@@ -191,6 +218,16 @@ function pickLanguage(lang: SupportedLocale, label: string): void {
   setLocale(lang, true);
   langSheetOpen.value = false;
   showToast($t('common.languageChanged', { lang: label }));
+}
+
+function openDemoLanguageSite(site: DemoLanguageEntry): void {
+  if (site.current) return;
+  clearManualLocale();
+  // #ifdef H5
+  if (typeof window !== 'undefined' && window.location) {
+    window.location.href = site.href;
+  }
+  // #endif
 }
 
 async function handleDemoLogin(account: DemoAccount): Promise<void> {
@@ -291,7 +328,54 @@ async function submit(): Promise<void> {
 .login-sub {
   font-size: 13px;
   color: var(--kmp-text-muted);
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+.demo-banner {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+.demo-banner__title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.demo-banner__sites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.demo-banner__label {
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+.demo-site-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #92400e;
+  background-color: #ffffff;
+  border: 1px solid #f59e0b;
+  cursor: pointer;
+}
+.demo-site-pill--current {
+  background-color: #fef3c7;
+  border-color: transparent;
+  font-weight: 600;
+  cursor: default;
+}
+.demo-site-pill__cur {
+  font-size: 10.5px;
+  opacity: 0.8;
 }
 .login-field {
   margin-bottom: 14px;
