@@ -94,7 +94,7 @@ export function getDemoLanguageEntries(currentTenantId?: string | null): DemoLan
       const { protocol, hostname, port, pathname } = window.location;
       const portPart = port ? `:${port}` : '';
       if (TENANT_SUBDOMAIN_PATTERN.test(hostname.trim().toLowerCase())) {
-        const nextHost = hostname.replace(/^td\d+/i, `td${item.tenantId}`);
+        const nextHost = hostname.replace(TENANT_SUBDOMAIN_REPLACE_PATTERN, `$1td${item.tenantId}$2`);
         href = `${protocol}//${nextHost}${portPart}${pathname}`;
       } else {
         href = `${protocol}//${hostname}${portPart}${pathname}?tenantId=${item.tenantId}#/pages/auth/login`;
@@ -120,12 +120,14 @@ export interface TenantConfig {
   demo: DemoConfig | null;
 }
 
-const TENANT_SUBDOMAIN_PATTERN = /^td(\d+)\.doixiao\.com$/i;
+const TENANT_SUBDOMAIN_PATTERN = /^(?:[a-z0-9-]+-)?td(\d+)\.doixiao\.com$/i;
+const TENANT_SUBDOMAIN_REPLACE_PATTERN = /^((?:[a-z0-9-]+-)?)td\d+(\.doixiao\.com)$/i;
 
 /**
  * 与管理端同源的域名租户识别：
- * 1. 优先匹配子域名 `td<数字租户ID>.doixiao.com`；
- * 2. H5 本地联调同时支持 URL 参数 `?tenantId=<数字>` 方便预览不同租户特征与默认语言。
+ * 1. 优先匹配子域名 `td<数字>.doixiao.com` 或 `<前缀>-td<数字>.doixiao.com`（如 `h5-td1000002.doixiao.com`），
+ *    域名命中的租户优先级高于 URL 查询参数，避免被 `?tenantId=` 覆盖；
+ * 2. 非租户子域名（如本地联调 `localhost`）时再回退读取 `?tenantId=<数字>`。
  */
 export function resolveDomainTenantId(): string | null {
   // #ifdef H5
