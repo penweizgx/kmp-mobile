@@ -21,4 +21,4 @@ pnpm build:mp-weixin
 
 - 需求规格：[PRD_V1.0.md](../docs/mobile/PRD_V1.0.md)
 - UI 设计与交接：[UI_DESIGN_V1.0.md](../docs/mobile/UI_DESIGN_V1.0.md)
-- 后端增量契约：[mobile-v1-draft.md](../docs/backend/api/mobile-v1-draft.md)
+- 后端增量契约：[mobile-v1.md](../docs/backend/api/mobile-v1.md)
