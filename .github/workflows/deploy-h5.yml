@@ -1,0 +1,112 @@
+name: Build and Deploy H5
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 类型检查并构建 H5 产物
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript 类型检查
+        run: pnpm type-check
+
+      - name: 构建 H5 生产产物
+        run: pnpm build:h5
+
+      - name: 打包 H5 静态产物
+        run: tar -czf kmp-h5-dist.tgz -C dist/build/h5 .
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: kmp-h5-dist
+          path: kmp-h5-dist.tgz
+          retention-days: 3
+
+  deploy:
+    name: 自动发布 H5 到演示服务器
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: kmp-h5-dist
+
+      - name: 上传并无感更新服务器 /opt/kmp/h5
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          trap 'rm -f "$HOME/.ssh/deploy_key"' EXIT
+
+          SSH_OPTS=(
+            -i "$HOME/.ssh/deploy_key"
+            -o IdentitiesOnly=yes
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=accept-new
+            -o ConnectTimeout=15
+            -o ServerAliveInterval=15
+          )
+
+          scp "${SSH_OPTS[@]}" -P "${DEPLOY_PORT:-22}" \
+            kmp-h5-dist.tgz \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/kmp-h5-dist.tgz"
+
+          ssh "${SSH_OPTS[@]}" -p "${DEPLOY_PORT:-22}" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s <<'REMOTE'
+            set -euo pipefail
+            mkdir -p /opt/kmp/h5 /tmp/kmp-h5-stage
+            rm -rf /tmp/kmp-h5-stage/*
+            tar -xzf /tmp/kmp-h5-dist.tgz -C /tmp/kmp-h5-stage
+            rm -f /tmp/kmp-h5-dist.tgz
+
+            # 保留 /opt/kmp/h5 目录本身（避免破坏 Docker bind mount inode），仅替换目录内文件
+            find /opt/kmp/h5 -mindepth 1 -delete
+            cp -a /tmp/kmp-h5-stage/. /opt/kmp/h5/
+            rm -rf /tmp/kmp-h5-stage
+
+            # 确认 Caddy 容器内已看到最新 index.html
+            cd /opt/kmp
+            docker compose exec -T caddy test -f /srv/h5/index.html </dev/null
+            echo "H5 deployed successfully to /opt/kmp/h5!"
+          REMOTE
