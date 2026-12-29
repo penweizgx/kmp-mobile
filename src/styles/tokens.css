@@ -1,0 +1,208 @@
+/* KMP UI 2.0 移动端 Design Tokens（与 PC 端 100% 同源） */
+:root,
+page {
+  --kmp-bg-page: #f6f8fa;
+  --kmp-bg-card: #ffffff;
+  --kmp-bg-subtle: #f3f4f6;
+  --kmp-bg-hover: #f1f5f9;
+  --kmp-bg-active: #eef2ff;
+  --kmp-border-hairline: #e5e7eb;
+  --kmp-border-strong: #d1d5db;
+
+  --kmp-text-primary: #111827;
+  --kmp-text-secondary: #4b5563;
+  --kmp-text-muted: #6b7280;
+  --kmp-text-disabled: #9ca3af;
+
+  --kmp-primary: #4f46e5;
+  --kmp-primary-hover: #4338ca;
+  --kmp-primary-active: #3730a3;
+  --kmp-primary-subtle: #eef2ff;
+
+  --kmp-success-bg: #ecfdf5;
+  --kmp-success-dot: #16a34a;
+  --kmp-success-text: #15803d;
+
+  --kmp-info-bg: #eef2ff;
+  --kmp-info-dot: #4f46e5;
+  --kmp-info-text: #4338ca;
+
+  --kmp-warning-bg: #fffbeb;
+  --kmp-warning-dot: #d97706;
+  --kmp-warning-text: #b45309;
+
+  --kmp-danger-bg: #fef2f2;
+  --kmp-danger-dot: #dc2626;
+  --kmp-danger-text: #b91c1c;
+
+  --kmp-neutral-bg: #f3f4f6;
+  --kmp-neutral-dot: #6b7280;
+  --kmp-neutral-text: #4b5563;
+
+  --kmp-font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Inter', sans-serif;
+  --kmp-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+.kmp-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-mono {
+  font-family: var(--kmp-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kmp-page {
+  min-height: 100vh;
+  padding: 14px 16px 28px;
+  background-color: var(--kmp-bg-page);
+}
+
+.kmp-page--tab {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.kmp-card {
+  background-color: var(--kmp-bg-card);
+  border: 1px solid var(--kmp-border-hairline);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.kmp-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kmp-text-muted);
+  margin: 14px 0 8px 2px;
+}
+
+.kmp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--kmp-border-strong);
+  background-color: #ffffff;
+  color: var(--kmp-text-primary);
+  line-height: 1;
+}
+
+.kmp-btn::after {
+  border: none;
+}
+
+.kmp-btn--primary {
+  background-color: var(--kmp-primary);
+  border-color: var(--kmp-primary);
+  color: #ffffff;
+}
+
+.kmp-btn--danger {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.kmp-btn--danger-outline {
+  background-color: #ffffff;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.kmp-btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.kmp-btn--block {
+  width: 100%;
+  height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.kmp-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--kmp-border-strong);
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 14px;
+  color: var(--kmp-text-primary);
+}
+
+.kmp-search {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--kmp-border-hairline);
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 13.5px;
+  margin-bottom: 10px;
+}
+
+.kmp-segmented {
+  display: flex;
+  background-color: var(--kmp-bg-subtle);
+  padding: 3px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  gap: 2px;
+}
+
+.kmp-seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 7px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--kmp-text-secondary);
+  border-radius: 6px;
+}
+
+.kmp-seg-item--active {
+  background-color: #ffffff;
+  color: var(--kmp-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.kmp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--kmp-border-hairline);
+}
+
+.kmp-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.kmp-row:first-child {
+  padding-top: 2px;
+}
+
+.kmp-banner {
+  padding: 8px 14px;
+  font-size: 12.5px;
+  background-color: var(--kmp-bg-subtle);
+  color: var(--kmp-text-secondary);
+  border-bottom: 1px solid var(--kmp-border-hairline);
+}
+
+.kmp-banner--warn {
+  background-color: var(--kmp-warning-bg);
+  color: var(--kmp-warning-text);
+}

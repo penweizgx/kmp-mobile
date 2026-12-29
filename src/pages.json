@@ -1,0 +1,70 @@
+{
+  "pages": [
+    {
+      "path": "pages/auth/login",
+      "style": { "navigationBarTitleText": "登录", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/auth/select-tenant",
+      "style": { "navigationBarTitleText": "选择学校" }
+    },
+    {
+      "path": "pages/auth/select-identity",
+      "style": { "navigationBarTitleText": "选择使用身份" }
+    },
+    {
+      "path": "pages/auth/no-tenant",
+      "style": { "navigationBarTitleText": "暂未关联学校" }
+    },
+    {
+      "path": "pages/parent/home",
+      "style": { "navigationBarTitleText": "首页" }
+    },
+    {
+      "path": "pages/parent/profile",
+      "style": { "navigationBarTitleText": "学生档案" }
+    },
+    {
+      "path": "pages/parent/attendance",
+      "style": { "navigationBarTitleText": "考勤状况" }
+    },
+    {
+      "path": "pages/parent/billing",
+      "style": { "navigationBarTitleText": "财务状态" }
+    },
+    {
+      "path": "pages/staff/attendance/index",
+      "style": { "navigationBarTitleText": "考勤工作台" }
+    },
+    {
+      "path": "pages/staff/attendance/roster",
+      "style": { "navigationBarTitleText": "班级点名" }
+    },
+    {
+      "path": "pages/staff/attendance/student",
+      "style": { "navigationBarTitleText": "学生考勤详情" }
+    },
+    {
+      "path": "pages/staff/clazz/index",
+      "style": { "navigationBarTitleText": "班级花名册" }
+    },
+    {
+      "path": "pages/staff/clazz/roster",
+      "style": { "navigationBarTitleText": "班级学生" }
+    },
+    {
+      "path": "pages/staff/clazz/student",
+      "style": { "navigationBarTitleText": "学生详情" }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": { "navigationBarTitleText": "我的" }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "KMP 校园",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F6F8FA"
+  }
+}
