@@ -2,17 +2,22 @@
   <view class="kmp-page">
     <KmpStateView
       variant="empty"
-      title="当前手机号暂未关联任何学校"
-      description="请联系学校老师核对您的预留家长手机号，或联系管理员确认员工入职关联。"
-      action-text="退出登录 / 切换账号"
+      :title="$t('auth.noTenantTitle')"
+      :description="$t('auth.noTenantDesc')"
+      :action-text="$t('auth.logoutSwitch')"
       @action="session.logout()"
     />
   </view>
 </template>
 
 <script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
 import KmpStateView from '@/components/KmpStateView.vue';
+import { $t } from '@/locales';
 import { useSessionStore } from '@/stores/session';
 
 const session = useSessionStore();
+onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('auth.noTenantTitle') });
+});
 </script>

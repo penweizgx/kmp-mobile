@@ -1,4 +1,5 @@
 import { getStored, setStored, removeStored, StorageKeys } from './storage';
+import { currentLocale } from '@/locales';
 
 export interface StoredTokens {
   accessToken: string;
@@ -118,6 +119,7 @@ async function silentRefresh(): Promise<StoredTokens | null> {
 function rawRequest<T>(options: RequestOptions): Promise<{ statusCode: number; body: ApiEnvelope<T> | null }> {
   const header: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Accept-Language': currentLocale.value,
   };
   if (options.withAuth !== false) {
     const tokens = getStored<StoredTokens | null>(StorageKeys.tokens, null);

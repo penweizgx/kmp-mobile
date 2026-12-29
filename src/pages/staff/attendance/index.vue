@@ -5,61 +5,61 @@
         class="campus-btn"
         @click="session.campuses.length > 1 && (campusSheetOpen = true)"
       >
-        <text>{{ session.currentCampus?.name || '当前校区' }}</text>
+        <text>{{ session.currentCampus?.name || $t('staff.currentCampusFallback') }}</text>
         <text v-if="session.campuses.length > 1"> ▾</text>
       </view>
       <text v-if="overview" class="date-tag kmp-tabular">
-        {{ overview.today }} · {{ overview.calendarDay.attendanceDay ? '应考勤日' : '休息日' }}
+        {{ overview.today }} · {{ overview.calendarDay.attendanceDay ? $t('status.attendanceDay') : $t('status.restDay') }}
       </text>
     </view>
 
     <view v-if="isReadOnly" class="kmp-banner" style="margin: -4px -16px 12px">
-      👁 当前为只读查看模式，可浏览全校进度但不可写入考勤
+      {{ $t('staff.readonlyOverviewBanner') }}
     </view>
 
     <KmpStateView v-if="loading" variant="loading" />
     <KmpStateView
       v-else-if="forbidden"
       variant="forbidden"
-      title="当前账号暂无考勤权限"
-      description="请联系学校管理员分配考勤角色或任教班级。"
+      :title="$t('staff.noAttPermTitle')"
+      :description="$t('staff.noAttPermDesc')"
     />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="overview">
       <template v-if="overview.scope === 'CAMPUS'">
         <KmpMetricStrip :items="campusMetrics" />
         <view class="progress-summary">
-          <text class="kmp-tabular">今日点名进度：{{ doneClazzCount }} / {{ overview.clazzes.length }} 班已完成</text>
+          <text class="kmp-tabular">{{ $t('staff.progressLine', { done: doneClazzCount, total: overview.clazzes.length }) }}</text>
           <text v-if="closedClazzes.length" class="closed-link" @click="showClosed = !showClosed">
-            {{ showClosed ? '隐藏已结班' : `含已结班(${closedClazzes.length})` }}
+            {{ showClosed ? $t('staff.hideClosed') : $t('staff.includeClosed', { count: closedClazzes.length }) }}
           </text>
         </view>
         <view class="kmp-segmented kmp-tabular">
           <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': filter === 'ALL' }" @click="filter = 'ALL'">
-            全部({{ overview.clazzes.length }})
+            {{ $t('staff.filterAll', { count: overview.clazzes.length }) }}
           </view>
           <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': filter === 'TODO' }" @click="filter = 'TODO'">
-            未完成({{ overview.clazzes.length - doneClazzCount }})
+            {{ $t('staff.filterTodo', { count: overview.clazzes.length - doneClazzCount }) }}
           </view>
           <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': filter === 'DONE' }" @click="filter = 'DONE'">
-            已完成({{ doneClazzCount }})
+            {{ $t('staff.filterDone', { count: doneClazzCount }) }}
           </view>
         </view>
-        <input v-model="keyword" class="kmp-search" placeholder="🔍 搜索班级名称..." />
+        <input v-model="keyword" class="kmp-search" :placeholder="$t('staff.searchClazzPlaceholder')" />
       </template>
 
       <KmpStateView
         v-if="!filteredClazzes.length && !showClosed"
         variant="empty"
-        title="暂无匹配班级"
-        description="当前筛选条件下没有可展示的班级。"
+        :title="$t('staff.noMatchClazz')"
+        :description="$t('staff.noMatchClazzDesc')"
       />
 
       <view
@@ -72,12 +72,16 @@
           <text class="clazz-name">{{ item.displayName }}</text>
           <KmpStatusPill
             :tone="isClazzDone(item) ? 'success' : 'info'"
-            :label="isClazzDone(item) ? '已完成' : '待点名'"
+            :label="isClazzDone(item) ? $t('status.completed') : $t('status.pendingRollCall')"
           />
         </view>
         <text class="clazz-stat kmp-tabular">
-          应到 {{ item.summary.expectedCount }} · 已签 {{ item.summary.presentCount }} · 未签
-          {{ item.summary.pendingCount + item.summary.unprocessedAbsenceCount }} · 请假 {{ item.summary.leaveCount }}
+          {{ $t('staff.clazzStatLine', {
+            expected: item.summary.expectedCount,
+            present: item.summary.presentCount,
+            unmarked: item.summary.pendingCount + item.summary.unprocessedAbsenceCount,
+            leave: item.summary.leaveCount,
+          }) }}
         </text>
         <view class="prog-row">
           <view class="prog-track">
@@ -92,7 +96,7 @@
       </view>
 
       <template v-if="showClosed && closedClazzes.length">
-        <text class="kmp-section-label">已结班历史班级</text>
+        <text class="kmp-section-label">{{ $t('staff.closedClazzSection') }}</text>
         <view
           v-for="c in closedClazzes"
           :key="c.clazzId"
@@ -101,13 +105,13 @@
         >
           <view class="clazz-hd" style="margin-bottom: 0">
             <text class="clazz-name">{{ c.displayName }}</text>
-            <KmpStatusPill tone="neutral" label="已结班" />
+            <KmpStatusPill tone="neutral" :label="$t('status.closedClazz')" />
           </view>
         </view>
       </template>
     </template>
 
-    <KmpBottomSheet v-model:open="campusSheetOpen" title="切换授权校区">
+    <KmpBottomSheet v-model:open="campusSheetOpen" :title="$t('mine.switchCampusTitle')">
       <view
         v-for="c in session.campuses"
         :key="c.campusId"
@@ -138,7 +142,8 @@ import {
   type AttendanceTodayOverview,
 } from '@/api/staff';
 import { useSessionStore } from '@/stores/session';
-import { ApiError } from '@/utils/http';
+import { $t } from '@/locales';
+import { isApiError } from '@/utils/http';
 
 const session = useSessionStore();
 const loading = ref(true);
@@ -187,14 +192,15 @@ const campusMetrics = computed<MetricItem[]>(() => {
   const leave = list.reduce((s, c) => s + c.summary.leaveCount, 0);
   const unmarked = list.reduce((s, c) => s + c.summary.pendingCount + c.summary.unprocessedAbsenceCount, 0);
   return [
-    { key: 'exp', label: '应到', value: expected },
-    { key: 'pre', label: '已签', value: present, tone: 'success' },
-    { key: 'unm', label: '未签', value: unmarked, tone: unmarked > 0 ? 'danger' : undefined },
-    { key: 'lv', label: '请假', value: leave, tone: 'warning' },
+    { key: 'exp', label: $t('staff.metricExpected'), value: expected },
+    { key: 'pre', label: $t('staff.metricSigned'), value: present, tone: 'success' },
+    { key: 'unm', label: $t('staff.metricUnsigned'), value: unmarked, tone: unmarked > 0 ? 'danger' : undefined },
+    { key: 'lv', label: $t('staff.metricLeave'), value: leave, tone: 'warning' },
   ];
 });
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('tabs.attendance') });
   load();
 });
 
@@ -214,10 +220,10 @@ async function load(): Promise<void> {
     scope.value = sc;
     overview.value = ov;
   } catch (err) {
-    if (err instanceof ApiError && err.httpStatus === 403) {
+    if (isApiError(err) && err.httpStatus === 403) {
       forbidden.value = true;
     } else {
-      errorMsg.value = err instanceof ApiError ? err.message : '加载考勤概览失败';
+      errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
     }
   } finally {
     loading.value = false;

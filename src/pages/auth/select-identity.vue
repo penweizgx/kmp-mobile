@@ -1,47 +1,57 @@
 <template>
   <view class="kmp-page">
     <view class="hdr">
-      <text class="hdr-title">选择使用身份</text>
-      <text class="hdr-sub">当前学校：{{ session.currentWorkspace?.tenantName || '当前学校' }}</text>
+      <text class="hdr-title">{{ $t('auth.selectIdentityTitle') }}</text>
+      <text class="hdr-sub">{{ $t('auth.currentSchool', { name: session.currentWorkspace?.tenantName || '' }) }}</text>
     </view>
 
     <view class="kmp-card id-card" @click="choose('PARENT')">
-      <view class="id-avatar id-avatar--green">家</view>
+      <view class="id-avatar id-avatar--green">{{ $t('common.parentLabel').slice(0, 1) }}</view>
       <view class="id-body">
-        <text class="id-name">我是家长</text>
-        <text class="id-desc">查看孩子档案、考勤状况与缴费到期提醒</text>
+        <text class="id-name">{{ $t('auth.asParentTitle') }}</text>
+        <text class="id-desc">{{ $t('auth.asParentDesc') }}</text>
       </view>
       <text class="id-arrow">›</text>
     </view>
 
     <view class="kmp-card id-card" @click="choose('STAFF')">
-      <view class="id-avatar">师</view>
+      <view class="id-avatar">{{ $t('common.staffLabel').slice(0, 1) }}</view>
       <view class="id-body">
-        <text class="id-name">我是教职工</text>
-        <text class="id-desc">班级考勤点名、校区考勤总览与学生花名册</text>
+        <text class="id-name">{{ $t('auth.asStaffTitle') }}</text>
+        <text class="id-desc">{{ $t('auth.asStaffDesc') }}</text>
       </view>
       <text class="id-arrow">›</text>
     </view>
 
-    <text class="id-tip">ⓘ 下次登录本校将默认以此身份直达，随时可在「我的」页面切换身份。</text>
+    <text class="id-tip">{{ $t('auth.identityCacheTip') }}</text>
   </view>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import type { TenantIdentity } from '@/api/auth';
+import { $t } from '@/locales';
 import { useSessionStore } from '@/stores/session';
 import { showToast } from '@/utils/device';
 
 const session = useSessionStore();
 const busy = ref(false);
 
+onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('auth.selectIdentityTitle') });
+});
+
 async function choose(identity: TenantIdentity): Promise<void> {
   if (busy.value) return;
   busy.value = true;
   try {
     const next = await session.selectIdentity(identity, true);
-    showToast(`已设为默认身份：${identity === 'PARENT' ? '家长' : '教职工'}`);
+    showToast(
+      $t('auth.defaultIdentitySet', {
+        role: identity === 'PARENT' ? $t('common.parentLabel') : $t('common.staffLabel'),
+      }),
+    );
     uni.reLaunch({ url: next });
   } finally {
     busy.value = false;

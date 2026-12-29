@@ -4,6 +4,7 @@ import {
   getMeApi,
   loginApi,
   logoutApi,
+  resolveDomainTenantId,
   type CampusChoice,
   type MeResponse,
   type TenantIdentity,
@@ -150,6 +151,10 @@ export const useSessionStore = defineStore('session', {
     async routeAfterAuth(): Promise<string> {
       if (!this.workspaces.length) {
         return '/pages/auth/no-tenant';
+      }
+      const domainTenant = resolveDomainTenantId();
+      if (domainTenant && this.workspaces.some((w) => w.tenantId === domainTenant)) {
+        return await this.enterTenant(domainTenant);
       }
       if (this.workspaces.length === 1) {
         return await this.enterTenant(this.workspaces[0].tenantId);

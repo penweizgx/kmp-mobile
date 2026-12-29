@@ -4,33 +4,33 @@
     <KmpStateView
       v-else-if="closedFeature"
       variant="forbidden"
-      title="本校区暂未开放「财务状态」"
-      description="学校未对家长端开启财务状态查询功能。"
-      action-text="返回首页"
+      :title="$t('parent.featureClosedTitle', { feature: $t('parent.sectionBilling') })"
+      :description="$t('parent.featureClosedDesc', { feature: $t('parent.sectionBilling') })"
+      :action-text="$t('common.backHome')"
       @action="goBack"
     />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="summary">
       <view class="kmp-card">
         <view class="card-hd">
-          <text class="card-title">当前缴费状态</text>
+          <text class="card-title">{{ $t('parent.billingCurrentStatus') }}</text>
           <KmpStatusPill
             :tone="billingStatusMeta(summary.overallStatus).tone"
             :label="billingStatusMeta(summary.overallStatus).label"
           />
         </view>
-        <text class="sub-text kmp-tabular">统计日期：{{ summary.asOfDate }}</text>
+        <text class="sub-text kmp-tabular">{{ $t('parent.statDate', { date: summary.asOfDate }) }}</text>
       </view>
 
-      <text class="kmp-section-label">待缴 / 续费提醒（{{ summary.reminders.length }}）</text>
-      <view v-if="!summary.reminders.length" class="kmp-card empty-mini">暂无待缴或即将到期项目</view>
+      <text class="kmp-section-label">{{ $t('parent.remindersTitle', { count: summary.reminders.length }) }}</text>
+      <view v-if="!summary.reminders.length" class="kmp-card empty-mini">{{ $t('parent.noRemindersTip') }}</view>
       <view v-for="(r, idx) in summary.reminders" :key="idx" class="kmp-card">
         <view class="card-hd" style="margin-bottom: 6px">
           <text class="card-title">{{ r.subjectName }}</text>
@@ -40,29 +40,29 @@
           />
         </view>
         <text class="sub-text kmp-tabular" style="display: block; margin-bottom: 4px">
-          服务周期：{{ r.startDate }} 至 {{ r.endDate }}
+          {{ $t('parent.servicePeriod', { start: r.startDate, end: r.endDate }) }}
         </text>
         <text class="amount-line">
-          参考金额：<text class="kmp-tabular amount-val">{{ formatCents(r.suggestedCents) }}</text>
+          {{ $t('parent.suggestedAmount') }}<text class="kmp-tabular amount-val">{{ formatCents(r.suggestedCents) }}</text>
         </text>
       </view>
 
-      <text class="kmp-section-label">在效收费方案（{{ summary.plans.length }}）</text>
+      <text class="kmp-section-label">{{ $t('parent.plansTitle', { count: summary.plans.length }) }}</text>
       <view class="kmp-card">
-        <text v-if="!summary.plans.length" class="sub-text">暂未配置有效收费方案</text>
+        <text v-if="!summary.plans.length" class="sub-text">{{ $t('parent.noPlans') }}</text>
         <view v-for="p in summary.plans" :key="p.subjectId" class="kmp-row">
           <view>
-            <text style="font-weight: 500; display: block">{{ p.subjectName }}（{{ p.rateName }}）</text>
+            <text style="font-weight: 500; display: block">{{ p.subjectName }} ({{ p.rateName }})</text>
             <text class="sub-text kmp-tabular">
-              {{ p.paidThrough ? `服务有效期至：${p.paidThrough}` : `起算日期：${p.startDate}` }}
+              {{ p.paidThrough ? $t('parent.paidThrough', { date: p.paidThrough }) : $t('parent.startDate', { date: p.startDate }) }}
             </text>
           </view>
-          <KmpStatusPill tone="success" label="生效中" />
+          <KmpStatusPill tone="success" :label="$t('status.effective')" />
         </view>
       </view>
 
       <text class="foot-note">
-        ⓘ 本页仅展示当前缴费状态、到期日与待缴提醒；如需办理缴费或核对费用，请联系班主任或校区财务。
+        {{ $t('parent.billingNotice') }}
       </text>
     </template>
   </view>
@@ -74,8 +74,9 @@ import { onLoad } from '@dcloudio/uni-app';
 import KmpStateView from '@/components/KmpStateView.vue';
 import KmpStatusPill from '@/components/KmpStatusPill.vue';
 import { getParentBillingSummaryApi, type ParentBillingSummaryResponse } from '@/api/parent';
+import { $t } from '@/locales';
 import { billingStatusMeta, formatCents, reminderStatusMeta } from '@/utils/format';
-import { ApiError } from '@/utils/http';
+import { isApiError } from '@/utils/http';
 
 const studentId = ref('');
 const loading = ref(true);
@@ -84,6 +85,7 @@ const errorMsg = ref('');
 const summary = ref<ParentBillingSummaryResponse | null>(null);
 
 onLoad((query) => {
+  uni.setNavigationBarTitle({ title: $t('parent.sectionBilling') });
   studentId.value = String(query?.studentId || '');
   load();
 });
@@ -100,10 +102,10 @@ async function load(): Promise<void> {
   try {
     summary.value = await getParentBillingSummaryApi(studentId.value);
   } catch (err) {
-    if (err instanceof ApiError && err.code === 90010) {
+    if (isApiError(err) && err.code === 90010) {
       closedFeature.value = true;
     } else {
-      errorMsg.value = err instanceof ApiError ? err.message : '加载财务状态失败';
+      errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
     }
   } finally {
     loading.value = false;

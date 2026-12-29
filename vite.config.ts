@@ -81,6 +81,7 @@ export default defineConfig(({ command }) => {
                   normalized.includes('/src/utils/') ||
                   normalized.includes('/src/stores/') ||
                   normalized.includes('/src/api/') ||
+                  normalized.includes('/src/locales/') ||
                   normalized.includes('/src/pages/auth/') ||
                   normalized.includes('/src/pages/mine/')
                 ) {

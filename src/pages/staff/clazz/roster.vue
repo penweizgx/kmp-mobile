@@ -4,50 +4,50 @@
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载花名册失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="roster">
       <view class="kmp-segmented kmp-tabular">
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': tab === 'PRIMARY' }" @click="tab = 'PRIMARY'">
-          主班学生({{ roster.primaryCount }})
+          {{ $t('staff.primaryStudentsTab', { count: roster.primaryCount }) }}
         </view>
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': tab === 'AUXILIARY' }" @click="tab = 'AUXILIARY'">
-          辅助班({{ roster.auxiliaryCount }})
+          {{ $t('staff.auxStudentsTab', { count: roster.auxiliaryCount }) }}
         </view>
       </view>
 
-      <input v-model="keyword" class="kmp-search" placeholder="🔍 搜索学生姓名..." />
+      <input v-model="keyword" class="kmp-search" :placeholder="$t('staff.searchStudentPlaceholder')" />
 
       <view v-if="!filtered.length" class="kmp-card" style="text-align: center; color: var(--kmp-text-muted); padding: 28px">
-        暂无匹配学生
+        {{ $t('staff.noMatchStudent') }}
       </view>
       <view v-else class="kmp-card" style="padding: 4px 14px">
         <view v-for="s in filtered" :key="s.membershipId" class="kmp-row">
           <view class="stu-main" @click="openStudent(s.studentId, s.studentName, s.validFrom)">
             <text class="stu-name">{{ s.studentName }}</text>
-            <text class="stu-meta kmp-tabular">入班日期：{{ s.validFrom }}</text>
+            <text class="stu-meta kmp-tabular">{{ $t('staff.enrolledOn', { date: s.validFrom }) }}</text>
           </view>
           <view class="icon-btn" @click="openGuardians(s.studentId, s.studentName)">📞</view>
         </view>
       </view>
     </template>
 
-    <KmpBottomSheet v-model:open="guardianSheetOpen" :title="`${guardianStudentName} · 家长联系方式`">
-      <text v-if="guardiansLoading" style="color: var(--kmp-text-muted)">加载中...</text>
-      <text v-else-if="!guardianList.length" style="color: var(--kmp-text-muted)">暂无登记家长联系人</text>
+    <KmpBottomSheet v-model:open="guardianSheetOpen" :title="$t('staff.guardiansSheetTitle', { name: guardianStudentName })">
+      <text v-if="guardiansLoading" style="color: var(--kmp-text-muted)">{{ $t('common.loading') }}</text>
+      <text v-else-if="!guardianList.length" style="color: var(--kmp-text-muted)">{{ $t('staff.noGuardians') }}</text>
       <view v-for="g in guardianList" :key="g.contactId" class="kmp-row">
         <view>
           <text style="font-weight: 600; display: block">
-            {{ g.name || '家长' }} {{ g.relation ? `(${g.relation})` : '' }}
+            {{ g.name || $t('common.parentLabel') }} {{ g.relation ? `(${g.relation})` : '' }}
           </text>
           <text class="kmp-mono" style="font-size: 13px; color: var(--kmp-text-secondary)">{{ g.phone }}</text>
         </view>
         <view style="display: flex; gap: 6px">
-          <button class="kmp-btn kmp-btn--sm" @click="copyText(g.phone)">复制</button>
-          <button class="kmp-btn kmp-btn--primary kmp-btn--sm" @click="callPhone(g.phone)">拨打</button>
+          <button class="kmp-btn kmp-btn--sm" @click="copyText(g.phone)">{{ $t('common.copy') }}</button>
+          <button class="kmp-btn kmp-btn--primary kmp-btn--sm" @click="callPhone(g.phone)">{{ $t('common.call') }}</button>
         </view>
       </view>
     </KmpBottomSheet>
@@ -65,8 +65,8 @@ import {
   type ClazzRosterView,
   type GuardianContactItem,
 } from '@/api/staff';
+import { $t } from '@/locales';
 import { callPhone, copyText, showToast } from '@/utils/device';
-import { ApiError } from '@/utils/http';
 
 const clazzId = ref('');
 const campusId = ref('');
@@ -91,7 +91,7 @@ const filtered = computed(() =>
 onLoad((query) => {
   clazzId.value = String(query?.clazzId || '');
   campusId.value = String(query?.campusId || '');
-  clazzName.value = decodeURIComponent(String(query?.name || '班级学生'));
+  clazzName.value = decodeURIComponent(String(query?.name || $t('tabs.clazz')));
   uni.setNavigationBarTitle({ title: clazzName.value });
   load();
 });
@@ -102,7 +102,7 @@ async function load(): Promise<void> {
   try {
     roster.value = await getClazzRosterApi(clazzId.value, campusId.value || null);
   } catch (err) {
-    errorMsg.value = err instanceof ApiError ? err.message : '加载花名册失败';
+    errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
   } finally {
     loading.value = false;
   }
@@ -117,7 +117,7 @@ async function openGuardians(studentId: string, name: string): Promise<void> {
     const res = await getRosterStudentGuardiansApi(clazzId.value, studentId, campusId.value || null);
     guardianList.value = res.items;
   } catch (err) {
-    showToast(err instanceof ApiError ? err.message : '无法读取家长联系方式');
+    showToast(err instanceof Error && err.message ? err.message : $t('common.loadFailed'));
   } finally {
     guardiansLoading.value = false;
   }

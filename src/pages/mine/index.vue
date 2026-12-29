@@ -2,17 +2,17 @@
   <view class="kmp-page kmp-page--tab">
     <view class="kmp-card profile-card">
       <view class="avatar" :class="{ 'avatar--green': session.identity === 'PARENT' }">
-        {{ session.identity === 'PARENT' ? '家' : '师' }}
+        {{ session.identity === 'PARENT' ? $t('common.parentLabel').slice(0, 1) : $t('common.staffLabel').slice(0, 1) }}
       </view>
       <view class="profile-info">
         <text class="profile-name">
-          {{ session.employeeName || '家长用户' }}
+          {{ session.employeeName || $t('mine.parentUser') }}
           <text class="kmp-mono profile-phone">{{ maskPhone(session.phone) }}</text>
         </text>
         <view class="profile-meta">
           <KmpStatusPill
             :tone="session.identity === 'PARENT' ? 'success' : 'info'"
-            :label="session.identity === 'PARENT' ? '家长身份' : '教职工身份'"
+            :label="session.identity === 'PARENT' ? $t('mine.parentRoleBadge') : $t('mine.staffRoleBadge')"
           />
           <text class="profile-tenant">{{ session.currentWorkspace?.tenantName }}</text>
         </view>
@@ -21,14 +21,14 @@
 
     <view class="kmp-card list-card">
       <view v-if="session.hasDualIdentity" class="kmp-row" @click="toggleIdentity">
-        <text class="row-label">⇄ 切换使用身份</text>
+        <text class="row-label">{{ $t('mine.switchIdentity') }}</text>
         <text class="row-val row-val--primary">
-          当前：{{ session.identity === 'PARENT' ? '家长' : '教职工' }} ›
+          {{ $t('mine.currentRole', { role: session.identity === 'PARENT' ? $t('common.parentLabel') : $t('common.staffLabel') }) }} ›
         </text>
       </view>
 
       <view v-if="session.workspaces.length > 1" class="kmp-row" @click="goSelectTenant">
-        <text class="row-label">🏫 切换学校</text>
+        <text class="row-label">{{ $t('mine.switchSchool') }}</text>
         <text class="row-val">{{ session.currentWorkspace?.tenantName }} ›</text>
       </view>
 
@@ -37,21 +37,26 @@
         class="kmp-row"
         @click="campusSheetOpen = true"
       >
-        <text class="row-label">📍 切换当前校区</text>
-        <text class="row-val">{{ session.currentCampus?.name || '请选择' }} ›</text>
+        <text class="row-label">{{ $t('mine.switchCampus') }}</text>
+        <text class="row-val">{{ session.currentCampus?.name || $t('mine.selectPlaceholder') }} ›</text>
       </view>
 
-      <view class="kmp-row" @click="showToast('第三方平台绑定将在二期开放')">
-        <text class="row-label">🛡 账号与安全（第三方绑定预留）</text>
-        <text class="row-val">未绑定 ›</text>
+      <view class="kmp-row" data-testid="kmp-mine-lang" @click="langSheetOpen = true">
+        <text class="row-label">🌐 {{ $t('common.language') }}</text>
+        <text class="row-val">{{ currentLangLabel }} ›</text>
+      </view>
+
+      <view class="kmp-row" @click="showToast($t('mine.thirdPartySoon'))">
+        <text class="row-label">{{ $t('mine.securityItem') }}</text>
+        <text class="row-val">{{ $t('mine.unbound') }} ›</text>
       </view>
     </view>
 
     <button class="kmp-btn kmp-btn--danger-outline kmp-btn--block" style="margin-top: 16px" @click="confirmLogout">
-      退出登录
+      {{ $t('mine.logout') }}
     </button>
 
-    <KmpBottomSheet v-model:open="campusSheetOpen" title="切换授权校区">
+    <KmpBottomSheet v-model:open="campusSheetOpen" :title="$t('mine.switchCampusTitle')">
       <view
         v-for="c in session.campuses"
         :key="c.campusId"
@@ -63,26 +68,53 @@
       </view>
     </KmpBottomSheet>
 
+    <KmpBottomSheet v-model:open="langSheetOpen" :title="$t('common.language')">
+      <view
+        v-for="item in SUPPORT_LANGUAGES"
+        :key="item.value"
+        class="kmp-row"
+        @click="pickLanguage(item.value, item.label)"
+      >
+        <text class="row-label">{{ item.label }}</text>
+        <text v-if="currentLocale === item.value" style="color: var(--kmp-primary); font-weight: 700">✓</text>
+      </view>
+    </KmpBottomSheet>
+
     <KmpTabBar active="mine" />
   </view>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import KmpBottomSheet from '@/components/KmpBottomSheet.vue';
 import KmpStatusPill from '@/components/KmpStatusPill.vue';
 import KmpTabBar from '@/components/KmpTabBar.vue';
+import { $t, currentLocale, setLocale, SUPPORT_LANGUAGES, type SupportedLocale } from '@/locales';
 import { useSessionStore } from '@/stores/session';
-import { maskPhone } from '@/utils/format';
 import { showToast } from '@/utils/device';
+import { maskPhone } from '@/utils/format';
 
 const session = useSessionStore();
 const campusSheetOpen = ref(false);
+const langSheetOpen = ref(false);
+
+const currentLangLabel = computed(
+  () => SUPPORT_LANGUAGES.find((l) => l.value === currentLocale.value)?.label ?? '简体中文',
+);
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('tabs.mine') });
+});
 
 async function toggleIdentity(): Promise<void> {
   const next = session.identity === 'PARENT' ? 'STAFF' : 'PARENT';
   const url = await session.selectIdentity(next, true);
-  showToast(`已切换为「${next === 'PARENT' ? '家长' : '教职工'}」身份`);
+  showToast(
+    $t('mine.switchedRole', {
+      role: next === 'PARENT' ? $t('common.parentLabel') : $t('common.staffLabel'),
+    }),
+  );
   uni.reLaunch({ url });
 }
 
@@ -93,13 +125,22 @@ function goSelectTenant(): void {
 function pickCampus(campusId: string, name: string): void {
   session.setCampus(campusId);
   campusSheetOpen.value = false;
-  showToast(`已切换至：${name}`);
+  showToast($t('mine.switchedCampus', { name }));
+}
+
+function pickLanguage(lang: SupportedLocale, label: string): void {
+  setLocale(lang, true);
+  langSheetOpen.value = false;
+  uni.setNavigationBarTitle({ title: $t('tabs.mine') });
+  showToast($t('common.languageChanged', { lang: label }));
 }
 
 function confirmLogout(): void {
   uni.showModal({
-    title: '退出登录',
-    content: '确定要退出当前账号吗？',
+    title: $t('mine.logoutConfirmTitle'),
+    content: $t('mine.logoutConfirmDesc'),
+    confirmText: $t('common.confirm'),
+    cancelText: $t('common.cancel'),
     success: (res) => {
       if (res.confirm) session.logout();
     },

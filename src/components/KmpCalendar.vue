@@ -20,16 +20,17 @@
       </view>
     </view>
     <view class="kmp-cal-legend">
-      <text class="kmp-cal-leg"><text style="color:#16a34a;">●</text> 已签到</text>
-      <text class="kmp-cal-leg"><text style="color:#d97706;">●</text> 请假</text>
-      <text class="kmp-cal-leg"><text style="color:#dc2626;">●</text> 未签到</text>
-      <text class="kmp-cal-leg">灰字=休息日</text>
+      <text class="kmp-cal-leg"><text style="color:#16a34a;">●</text> {{ $t('calendar.legendPresent') }}</text>
+      <text class="kmp-cal-leg"><text style="color:#d97706;">●</text> {{ $t('calendar.legendLeave') }}</text>
+      <text class="kmp-cal-leg"><text style="color:#dc2626;">●</text> {{ $t('calendar.legendUnmarked') }}</text>
+      <text class="kmp-cal-leg">{{ $t('calendar.legendRest') }}</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { $t, $tList } from '@/locales';
 
 export interface CalendarCellDay {
   date: string;
@@ -45,7 +46,7 @@ const props = defineProps<{
 
 defineEmits<{ (e: 'select', date: string): void }>();
 
-const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+const weekdays = computed(() => $tList('calendar.weekdays'));
 
 const leadingBlanks = computed(() => {
   const [y, m] = props.month.split('-').map(Number);

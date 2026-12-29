@@ -1,26 +1,26 @@
 <template>
   <view class="kmp-page">
     <view class="month-bar">
-      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(-1)">‹ 上月</button>
+      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(-1)">‹ {{ $t('common.prevMonth') }}</button>
       <text class="month-title kmp-tabular">{{ month }}</text>
-      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(1)">下月 ›</button>
+      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(1)">{{ $t('common.nextMonth') }} ›</button>
     </view>
 
     <KmpStateView v-if="loading" variant="loading" />
     <KmpStateView
       v-else-if="closedFeature"
       variant="forbidden"
-      title="本校区暂未开放「考勤状况」"
-      description="学校未对家长端开启考勤查询功能。"
-      action-text="返回首页"
+      :title="$t('parent.featureClosedTitle', { feature: $t('parent.sectionAttendance') })"
+      :description="$t('parent.featureClosedDesc', { feature: $t('parent.sectionAttendance') })"
+      :action-text="$t('common.backHome')"
       @action="goBack"
     />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="data">
@@ -42,7 +42,7 @@
           />
         </view>
         <text class="day-desc">
-          {{ selectedDayObj.calendarDayType === 'ATTENDANCE_DAY' ? '应考勤日' : '休息日 / 非应考勤日' }}
+          {{ selectedDayObj.calendarDayType === 'ATTENDANCE_DAY' ? $t('status.attendanceDay') : $t('status.restOrNonAttDay') }}
         </text>
       </view>
     </template>
@@ -57,8 +57,9 @@ import KmpMetricStrip, { type MetricItem } from '@/components/KmpMetricStrip.vue
 import KmpStateView from '@/components/KmpStateView.vue';
 import KmpStatusPill from '@/components/KmpStatusPill.vue';
 import { getParentAttendanceMonthApi, type ParentAttendanceMonthResponse } from '@/api/parent';
+import { $t } from '@/locales';
 import { attendanceStatusMeta, shiftMonth } from '@/utils/format';
-import { ApiError } from '@/utils/http';
+import { isApiError } from '@/utils/http';
 
 const studentId = ref('');
 const month = ref(new Date().toISOString().slice(0, 7));
@@ -72,10 +73,10 @@ const metricItems = computed<MetricItem[]>(() => {
   const s = data.value?.summary;
   if (!s) return [];
   return [
-    { key: 'due', label: '应出勤', value: s.attendanceDays },
-    { key: 'present', label: '实出勤', value: s.presentDays, tone: 'success' },
-    { key: 'leave', label: '请假', value: s.leaveDays, tone: 'warning' },
-    { key: 'unmarked', label: '未签到', value: s.unmarkedDays, tone: s.unmarkedDays > 0 ? 'danger' : undefined },
+    { key: 'due', label: $t('parent.metricDue'), value: s.attendanceDays },
+    { key: 'present', label: $t('parent.metricPresent'), value: s.presentDays, tone: 'success' },
+    { key: 'leave', label: $t('parent.metricLeave'), value: s.leaveDays, tone: 'warning' },
+    { key: 'unmarked', label: $t('parent.metricUnmarked'), value: s.unmarkedDays, tone: s.unmarkedDays > 0 ? 'danger' : undefined },
   ];
 });
 
@@ -92,6 +93,7 @@ const selectedDayObj = computed(() =>
 );
 
 onLoad((query) => {
+  uni.setNavigationBarTitle({ title: $t('parent.sectionAttendance') });
   studentId.value = String(query?.studentId || '');
   load();
 });
@@ -115,10 +117,10 @@ async function load(): Promise<void> {
     data.value = res;
     selectedDate.value = res.todayDetail?.date || res.days[0]?.date || '';
   } catch (err) {
-    if (err instanceof ApiError && err.code === 90010) {
+    if (isApiError(err) && err.code === 90010) {
       closedFeature.value = true;
     } else {
-      errorMsg.value = err instanceof ApiError ? err.message : '加载考勤月历失败';
+      errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
     }
   } finally {
     loading.value = false;

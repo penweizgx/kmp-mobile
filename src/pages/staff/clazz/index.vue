@@ -2,7 +2,7 @@
   <view class="kmp-page kmp-page--tab">
     <view class="top-bar">
       <view class="campus-btn" @click="session.campuses.length > 1 && (campusSheetOpen = true)">
-        <text>{{ session.currentCampus?.name || '当前校区' }}</text>
+        <text>{{ session.currentCampus?.name || $t('staff.currentCampusFallback') }}</text>
         <text v-if="session.campuses.length > 1"> ▾</text>
       </view>
     </view>
@@ -11,21 +11,21 @@
     <KmpStateView
       v-else-if="forbidden"
       variant="forbidden"
-      title="暂无班级花名册权限"
-      description="请联系管理员分配班级花名册权限或任教班级。"
+      :title="$t('staff.noClazzPermTitle')"
+      :description="$t('staff.noClazzPermDesc')"
     />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <KmpStateView
       v-else-if="!clazzes.length"
       variant="empty"
-      title="暂无可查看的班级"
+      :title="$t('staff.noClazzAvailable')"
     />
     <template v-else>
       <view
@@ -41,7 +41,7 @@
       </view>
     </template>
 
-    <KmpBottomSheet v-model:open="campusSheetOpen" title="切换授权校区">
+    <KmpBottomSheet v-model:open="campusSheetOpen" :title="$t('mine.switchCampusTitle')">
       <view
         v-for="c in session.campuses"
         :key="c.campusId"
@@ -65,7 +65,8 @@ import KmpStateView from '@/components/KmpStateView.vue';
 import KmpTabBar from '@/components/KmpTabBar.vue';
 import { getAttendanceAccessScopeApi, type AttendanceAccessScope } from '@/api/staff';
 import { useSessionStore } from '@/stores/session';
-import { ApiError } from '@/utils/http';
+import { $t } from '@/locales';
+import { isApiError } from '@/utils/http';
 
 const session = useSessionStore();
 const loading = ref(true);
@@ -76,6 +77,7 @@ const campusId = ref('');
 const campusSheetOpen = ref(false);
 
 onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('tabs.clazz') });
   load();
 });
 
@@ -92,10 +94,10 @@ async function load(): Promise<void> {
     campusId.value = scope.campusId;
     clazzes.value = scope.clazzes.filter((c) => !c.closed);
   } catch (err) {
-    if (err instanceof ApiError && err.httpStatus === 403) {
+    if (isApiError(err) && err.httpStatus === 403) {
       forbidden.value = true;
     } else {
-      errorMsg.value = err instanceof ApiError ? err.message : '加载班级列表失败';
+      errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
     }
   } finally {
     loading.value = false;

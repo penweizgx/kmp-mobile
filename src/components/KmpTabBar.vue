@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { $t } from '@/locales';
 import { useSessionStore } from '@/stores/session';
 
 const props = defineProps<{
@@ -26,14 +27,14 @@ const session = useSessionStore();
 const tabs = computed(() => {
   if (session.identity === 'STAFF') {
     return [
-      { key: 'att', label: '考勤', icon: '✓', url: '/pages/staff/attendance/index' },
-      { key: 'clazz', label: '班级', icon: '👥', url: '/pages/staff/clazz/index' },
-      { key: 'mine', label: '我的', icon: '👤', url: '/pages/mine/index' },
+      { key: 'att', label: $t('tabs.attendance'), icon: '✓', url: '/pages/staff/attendance/index' },
+      { key: 'clazz', label: $t('tabs.clazz'), icon: '👥', url: '/pages/staff/clazz/index' },
+      { key: 'mine', label: $t('tabs.mine'), icon: '👤', url: '/pages/mine/index' },
     ];
   }
   return [
-    { key: 'home', label: '首页', icon: '🏠', url: '/pages/parent/home' },
-    { key: 'mine', label: '我的', icon: '👤', url: '/pages/mine/index' },
+    { key: 'home', label: $t('tabs.home'), icon: '🏠', url: '/pages/parent/home' },
+    { key: 'mine', label: $t('tabs.mine'), icon: '👤', url: '/pages/mine/index' },
   ];
 });
 

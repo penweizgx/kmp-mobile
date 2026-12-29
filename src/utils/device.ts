@@ -16,10 +16,12 @@ export function callPhone(phone: string): void {
   // #endif
 }
 
-export function copyText(data: string, toastText = '已复制'): void {
+import { $t } from '@/locales';
+
+export function copyText(data: string, toastText?: string): void {
   uni.setClipboardData({
     data,
-    success: () => showToast(toastText),
+    success: () => showToast(toastText || $t('common.copied')),
   });
 }
 

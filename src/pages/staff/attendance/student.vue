@@ -1,18 +1,18 @@
 <template>
   <view class="kmp-page">
     <view class="month-bar">
-      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(-1)">‹ 上月</button>
+      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(-1)">‹ {{ $t('common.prevMonth') }}</button>
       <text class="month-title kmp-tabular">{{ month }}</text>
-      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(1)">下月 ›</button>
+      <button class="kmp-btn kmp-btn--sm" @click="changeMonth(1)">{{ $t('common.nextMonth') }} ›</button>
     </view>
 
     <KmpStateView v-if="loading" variant="loading" />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="monthView">
@@ -25,16 +25,16 @@
       />
 
       <template v-if="canReadAudit">
-        <text class="kmp-section-label">考勤操作日志（本月）</text>
+        <text class="kmp-section-label">{{ $t('staff.auditSectionTitle') }}</text>
         <view class="kmp-card">
-          <text v-if="!historyItems.length" class="muted">本月暂无操作日志</text>
+          <text v-if="!historyItems.length" class="muted">{{ $t('staff.noAuditLogs') }}</text>
           <view v-for="h in historyItems" :key="h.eventId" class="kmp-row">
             <view>
               <text style="font-weight: 500; display: block">{{ h.action }}{{ h.date ? ` · ${h.date}` : '' }}</text>
               <text class="muted kmp-tabular">
-                {{ h.actorName || '系统' }} · {{ h.occurredAt.slice(0, 16).replace('T', ' ') }}
+                {{ h.actorName || $t('staff.systemActor') }} · {{ h.occurredAt.slice(0, 16).replace('T', ' ') }}
               </text>
-              <text v-if="h.reason" class="muted" style="display: block">原因：{{ h.reason }}</text>
+              <text v-if="h.reason" class="muted" style="display: block">{{ $t('staff.reasonPrefix', { text: h.reason }) }}</text>
             </view>
           </view>
         </view>
@@ -56,8 +56,8 @@ import {
   type AttendanceStudentMonthView,
 } from '@/api/staff';
 import { useSessionStore } from '@/stores/session';
+import { $t } from '@/locales';
 import { shiftMonth } from '@/utils/format';
-import { ApiError } from '@/utils/http';
 
 const session = useSessionStore();
 const studentId = ref('');
@@ -75,10 +75,10 @@ const metricItems = computed<MetricItem[]>(() => {
   const s = monthView.value?.summary;
   if (!s) return [];
   return [
-    { key: 'exp', label: '应出勤', value: s.expectedDays },
-    { key: 'pre', label: '实出勤', value: s.presentDays, tone: 'success' },
-    { key: 'lv', label: '请假', value: s.leaveDays, tone: 'warning' },
-    { key: 'unm', label: '未签到', value: s.pendingDays + s.unprocessedAbsenceDays, tone: 'danger' },
+    { key: 'exp', label: $t('parent.metricDue'), value: s.expectedDays },
+    { key: 'pre', label: $t('parent.metricPresent'), value: s.presentDays, tone: 'success' },
+    { key: 'lv', label: $t('parent.metricLeave'), value: s.leaveDays, tone: 'warning' },
+    { key: 'unm', label: $t('parent.metricUnmarked'), value: s.pendingDays + s.unprocessedAbsenceDays, tone: 'danger' },
   ];
 });
 
@@ -109,7 +109,7 @@ async function load(): Promise<void> {
     const view = await getStaffStudentMonthApi(studentId.value, month.value, campusId.value);
     monthView.value = view;
     selectedDate.value = view.today;
-    if (view.studentName) uni.setNavigationBarTitle({ title: `${view.studentName} · 考勤` });
+    if (view.studentName) uni.setNavigationBarTitle({ title: `${view.studentName} · ${$t('tabs.attendance')}` });
     if (canReadAudit.value) {
       const fromDate = `${month.value}-01`;
       const lastDay = new Date(Number(month.value.slice(0, 4)), Number(month.value.slice(5, 7)), 0).getDate();
@@ -118,7 +118,7 @@ async function load(): Promise<void> {
       historyItems.value = page.items;
     }
   } catch (err) {
-    errorMsg.value = err instanceof ApiError ? err.message : '加载学生考勤失败';
+    errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
   } finally {
     loading.value = false;
   }

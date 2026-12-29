@@ -1,9 +1,9 @@
 <template>
   <view class="kmp-page">
     <view class="hdr">
-      <text class="hdr-title">选择要进入的学校</text>
+      <text class="hdr-title">{{ $t('auth.selectTenantTitle') }}</text>
       <text class="hdr-sub">
-        账号 <text class="kmp-mono">{{ maskPhone(session.phone) }}</text> 关联了 {{ session.workspaces.length }} 所学校
+        {{ $t('auth.selectTenantSub', { phone: maskPhone(session.phone), count: session.workspaces.length }) }}
       </text>
     </view>
 
@@ -18,34 +18,40 @@
         <text class="ws-arrow">›</text>
       </view>
       <view class="ws-tags">
-        <KmpStatusPill v-if="ws.identities.includes('STAFF')" tone="info" label="教职工" />
-        <KmpStatusPill v-if="ws.identities.includes('PARENT')" tone="success" label="家长" />
+        <KmpStatusPill v-if="ws.identities.includes('STAFF')" tone="info" :label="$t('common.staffLabel')" />
+        <KmpStatusPill v-if="ws.identities.includes('PARENT')" tone="success" :label="$t('common.parentLabel')" />
         <KmpStatusPill
           v-if="ws.tenantStatus && ws.tenantStatus !== 'ACTIVE'"
           tone="warning"
           :label="ws.tenantStatus"
         />
-        <text v-if="ws.tenantId === lastTenantId" class="ws-last">上次访问</text>
+        <text v-if="ws.tenantId === lastTenantId" class="ws-last">{{ $t('auth.lastVisited') }}</text>
       </view>
     </view>
 
     <view class="logout-wrap">
-      <button class="kmp-btn kmp-btn--sm" @click="session.logout()">退出登录 / 切换账号</button>
+      <button class="kmp-btn kmp-btn--sm" @click="session.logout()">{{ $t('auth.logoutSwitch') }}</button>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
 import KmpStatusPill from '@/components/KmpStatusPill.vue';
+import { $t } from '@/locales';
 import { useSessionStore } from '@/stores/session';
-import { maskPhone } from '@/utils/format';
-import { getStored, StorageKeys } from '@/utils/storage';
 import { showToast } from '@/utils/device';
-import { ApiError } from '@/utils/http';
+import { maskPhone } from '@/utils/format';
+import { isApiError } from '@/utils/http';
+import { getStored, StorageKeys } from '@/utils/storage';
 
 const session = useSessionStore();
 const busy = ref(false);
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: $t('auth.selectTenantTitle') });
+});
 
 const lastTenantId = computed(() =>
   session.accountId ? getStored<string | null>(StorageKeys.lastTenant(session.accountId), null) : null,
@@ -58,7 +64,7 @@ async function choose(tenantId: string): Promise<void> {
     const next = await session.enterTenant(tenantId);
     uni.reLaunch({ url: next });
   } catch (err) {
-    showToast(err instanceof ApiError ? err.message : '无法进入该学校');
+    showToast(isApiError(err) ? err.message : $t('auth.enterTenantFailed'));
   } finally {
     busy.value = false;
   }

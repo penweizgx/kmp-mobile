@@ -1,61 +1,61 @@
 <template>
   <view class="kmp-page" :class="{ 'has-batch-bar': batchMode }">
     <view v-if="isReadOnly" class="kmp-banner" style="margin: -14px -16px 12px">
-      👁 只读查看模式（仅持有查看权限）
+      {{ $t('staff.readonlyRosterBanner') }}
     </view>
     <view v-else-if="roster && !roster.calendarDay.attendanceDay" class="kmp-banner kmp-banner--warn" style="margin: -14px -16px 12px">
-      📅 {{ roster.date }} 为非应考勤日，不可写入考勤
+      {{ $t('staff.nonAttendanceBanner', { date: roster.date }) }}
     </view>
 
     <!-- Date switcher & batch toggle -->
     <view class="date-bar kmp-card">
-      <button class="kmp-btn kmp-btn--sm" @click="stepDate(-1)">‹ 前一日</button>
+      <button class="kmp-btn kmp-btn--sm" @click="stepDate(-1)">‹ {{ $t('common.prevDay') }}</button>
       <view class="date-center">
         <text class="date-val kmp-tabular">{{ date }}</text>
         <text class="date-sub">
-          {{ date === today ? '今天' : date < today ? '历史日期（可补签）' : '未来日期' }}
+          {{ date === today ? $t('common.today') : date < today ? $t('staff.pastDateHint') : $t('staff.futureDateHint') }}
         </text>
       </view>
-      <button class="kmp-btn kmp-btn--sm" :disabled="date >= today" @click="stepDate(1)">后一日 ›</button>
+      <button class="kmp-btn kmp-btn--sm" :disabled="date >= today" @click="stepDate(1)">{{ $t('common.nextDay') }} ›</button>
     </view>
 
     <view v-if="canBatch && writable" class="batch-toggle-row">
       <text class="clazz-sub">{{ clazzName }}</text>
-      <text class="batch-link" @click="toggleBatch">{{ batchMode ? '退出批量' : '批量操作' }}</text>
+      <text class="batch-link" @click="toggleBatch">{{ batchMode ? $t('staff.exitBatch') : $t('staff.batchAction') }}</text>
     </view>
 
     <KmpStateView v-if="loading" variant="loading" />
     <KmpStateView
       v-else-if="errorMsg"
       variant="error"
-      title="加载名册失败"
+      :title="$t('common.loadFailed')"
       :description="errorMsg"
-      action-text="重新加载"
+      :action-text="$t('common.retry')"
       @action="load"
     />
     <template v-else-if="roster">
       <view class="kmp-segmented kmp-tabular">
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': statusFilter === 'ALL' }" @click="statusFilter = 'ALL'">
-          全部{{ roster.items.length }}
+          {{ $t('staff.tabAll', { count: roster.items.length }) }}
         </view>
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': statusFilter === 'UNMARKED' }" @click="statusFilter = 'UNMARKED'">
-          未签{{ unmarkedCount }}
+          {{ $t('staff.tabUnmarked', { count: unmarkedCount }) }}
         </view>
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': statusFilter === 'PRESENT' }" @click="statusFilter = 'PRESENT'">
-          已签{{ presentCount }}
+          {{ $t('staff.tabPresent', { count: presentCount }) }}
         </view>
         <view class="kmp-seg-item" :class="{ 'kmp-seg-item--active': statusFilter === 'LEAVE' }" @click="statusFilter = 'LEAVE'">
-          请假{{ leaveCount }}
+          {{ $t('staff.tabLeave', { count: leaveCount }) }}
         </view>
       </view>
 
-      <input v-model="keyword" class="kmp-search" placeholder="🔍 搜索学生姓名..." />
+      <input v-model="keyword" class="kmp-search" :placeholder="$t('staff.searchStudentPlaceholder')" />
 
       <KmpStateView
         v-if="!filteredItems.length"
         variant="no-match"
-        title="暂无匹配学生"
-        action-text="清空筛选"
+        :title="$t('staff.noMatchStudent')"
+        :action-text="$t('common.clearFilter')"
         @action="statusFilter = 'ALL'; keyword = ''"
       />
 
@@ -77,9 +77,9 @@
                 :tone="attendanceStatusMeta(item.status).tone"
                 :label="attendanceStatusMeta(item.status).label"
               />
-              <KmpStatusPill v-if="item.monthLock.locked" tone="neutral" label="已月结" />
+              <KmpStatusPill v-if="item.monthLock.locked" tone="neutral" :label="$t('status.monthLocked')" />
             </view>
-            <text v-if="item.recognition?.remark" class="stu-sub">备注：{{ item.recognition.remark }}</text>
+            <text v-if="item.recognition?.remark" class="stu-sub">{{ $t('staff.remarkPrefix', { text: item.recognition.remark }) }}</text>
           </view>
 
           <view class="icon-btn" @click="openGuardians(item.studentId, item.studentName)">📞</view>
@@ -90,7 +90,7 @@
               class="kmp-btn kmp-btn--primary kmp-btn--sm"
               @click="singleSign(item)"
             >
-              {{ date === today ? '签到' : '补签' }}
+              {{ date === today ? $t('staff.signIn') : $t('staff.supplement') }}
             </button>
             <button
               v-else-if="hasAllowedAction(item, 'CANCEL') || hasAllowedAction(item, 'CORRECT')"
@@ -110,36 +110,36 @@
         <view class="check-box" :class="{ 'check-box--on': allPickableSelected }">
           {{ allPickableSelected ? '✓' : '' }}
         </view>
-        <text>全选未签({{ pickableItems.length }})</text>
+        <text>{{ $t('staff.selectAllUnmarked', { count: pickableItems.length }) }}</text>
       </view>
       <button
         class="kmp-btn kmp-btn--primary kmp-btn--sm"
         :disabled="selectedIds.size === 0 || submittingBatch"
         @click="submitBatch"
       >
-        {{ date === today ? '批量签到' : '批量补签' }}({{ selectedIds.size }})
+        {{ date === today ? $t('staff.batchSignIn') : $t('staff.batchSupplement') }}({{ selectedIds.size }})
       </button>
     </view>
 
     <!-- Action Sheet (Cancel / Correct) -->
-    <KmpBottomSheet v-model:open="actionSheetOpen" :title="`${activeItem?.studentName || ''} · 考勤操作`">
+    <KmpBottomSheet v-model:open="actionSheetOpen" :title="$t('staff.attActionsTitle', { name: activeItem?.studentName || '' })">
       <view style="display: flex; flex-direction: column; gap: 10px">
         <button
           v-if="activeItem && hasAllowedAction(activeItem, 'CORRECT')"
           class="kmp-btn kmp-btn--block"
           @click="openReason('CORRECT')"
         >
-          修正考勤说明（CORRECT）
+          {{ $t('staff.correctAction') }}
         </button>
         <button
           v-if="activeItem && hasAllowedAction(activeItem, 'CANCEL')"
           class="kmp-btn kmp-btn--danger-outline kmp-btn--block"
           @click="openReason('CANCEL')"
         >
-          撤销本次签到（CANCEL）
+          {{ $t('staff.cancelAction') }}
         </button>
         <button class="kmp-btn kmp-btn--block" @click="actionSheetOpen = false; activeItem && openStudentAtt(activeItem.studentId)">
-          查看学生月历与操作日志
+          {{ $t('staff.viewStudentMonthLog') }}
         </button>
       </view>
     </KmpBottomSheet>
@@ -147,13 +147,13 @@
     <!-- Reason Form Sheet -->
     <KmpBottomSheet
       v-model:open="reasonSheetOpen"
-      :title="`${reasonAction === 'CANCEL' ? '撤销签到' : '修正考勤'} · ${activeItem?.studentName || ''}`"
+      :title="reasonAction === 'CANCEL' ? $t('staff.cancelTitle', { name: activeItem?.studentName || '' }) : $t('staff.correctTitle', { name: activeItem?.studentName || '' })"
     >
       <textarea
         v-model="reasonText"
         class="reason-input"
         maxlength="1000"
-        placeholder="请填写操作原因（必填，最多 1000 字）"
+        :placeholder="$t('staff.reasonPlaceholder')"
       />
       <button
         class="kmp-btn kmp-btn--block"
@@ -161,40 +161,40 @@
         style="margin-top: 12px"
         @click="submitReason"
       >
-        确认{{ reasonAction === 'CANCEL' ? '撤销' : '修正' }}
+        {{ reasonAction === 'CANCEL' ? $t('staff.confirmCancel') : $t('staff.confirmCorrect') }}
       </button>
     </KmpBottomSheet>
 
     <!-- Batch Result Sheet -->
-    <KmpBottomSheet v-model:open="batchResultOpen" title="批量提交结果">
+    <KmpBottomSheet v-model:open="batchResultOpen" :title="$t('staff.batchResultTitle')">
       <view v-if="batchResult">
         <text class="batch-res-title kmp-tabular">
-          成功 {{ batchResult.succeededCount }} 人，失败 {{ batchResult.failedCount }} 人
+          {{ $t('staff.batchResultSummary', { ok: batchResult.succeededCount, fail: batchResult.failedCount }) }}
         </text>
         <view v-for="fi in batchFailedItems" :key="fi.studentId" class="kmp-row">
           <text>{{ studentNameById(fi.studentId) }}</text>
-          <text style="color: var(--kmp-danger-text); font-size: 12.5px">{{ fi.msg || `错误 ${fi.code}` }}</text>
+          <text style="color: var(--kmp-danger-text); font-size: 12.5px">{{ fi.msg || `Code ${fi.code}` }}</text>
         </view>
         <button class="kmp-btn kmp-btn--primary kmp-btn--block" style="margin-top: 14px" @click="batchResultOpen = false">
-          完成
+          {{ $t('common.done') }}
         </button>
       </view>
     </KmpBottomSheet>
 
     <!-- Guardians Quick Call Sheet -->
-    <KmpBottomSheet v-model:open="guardianSheetOpen" :title="`${guardianStudentName} · 家长联系方式`">
-      <text v-if="guardiansLoading" style="color: var(--kmp-text-muted)">加载中...</text>
-      <text v-else-if="!guardianList.length" style="color: var(--kmp-text-muted)">暂无登记家长联系人</text>
+    <KmpBottomSheet v-model:open="guardianSheetOpen" :title="$t('staff.guardiansSheetTitle', { name: guardianStudentName })">
+      <text v-if="guardiansLoading" style="color: var(--kmp-text-muted)">{{ $t('common.loading') }}</text>
+      <text v-else-if="!guardianList.length" style="color: var(--kmp-text-muted)">{{ $t('staff.noGuardians') }}</text>
       <view v-for="g in guardianList" :key="g.contactId" class="kmp-row">
         <view>
           <text style="font-weight: 600; display: block">
-            {{ g.name || '家长' }} {{ g.relation ? `(${g.relation})` : '' }}
+            {{ g.name || $t('common.parentLabel') }} {{ g.relation ? `(${g.relation})` : '' }}
           </text>
           <text class="kmp-mono" style="font-size: 13px; color: var(--kmp-text-secondary)">{{ g.phone }}</text>
         </view>
         <view style="display: flex; gap: 6px">
-          <button class="kmp-btn kmp-btn--sm" @click="copyText(g.phone)">复制</button>
-          <button class="kmp-btn kmp-btn--primary kmp-btn--sm" @click="callPhone(g.phone)">拨打</button>
+          <button class="kmp-btn kmp-btn--sm" @click="copyText(g.phone)">{{ $t('common.copy') }}</button>
+          <button class="kmp-btn kmp-btn--primary kmp-btn--sm" @click="callPhone(g.phone)">{{ $t('common.call') }}</button>
         </view>
       </view>
     </KmpBottomSheet>
@@ -218,9 +218,10 @@ import {
   type GuardianContactItem,
 } from '@/api/staff';
 import { useSessionStore } from '@/stores/session';
+import { $t } from '@/locales';
 import { callPhone, copyText, generateCommandId, showToast } from '@/utils/device';
 import { attendanceStatusMeta, shiftDate } from '@/utils/format';
-import { ApiError } from '@/utils/http';
+import { isApiError } from '@/utils/http';
 
 const session = useSessionStore();
 const clazzId = ref('');
@@ -295,7 +296,7 @@ onLoad((query) => {
   campusId.value = String(query?.campusId || session.campusId || '');
   date.value = String(query?.date || new Date().toISOString().slice(0, 10));
   today.value = date.value;
-  clazzName.value = decodeURIComponent(String(query?.name || '班级点名'));
+  clazzName.value = decodeURIComponent(String(query?.name || $t('tabs.attendance')));
   closed.value = query?.closed === '1';
   uni.setNavigationBarTitle({ title: clazzName.value });
   load();
@@ -309,7 +310,7 @@ async function load(): Promise<void> {
     roster.value = res;
     today.value = res.today;
   } catch (err) {
-    errorMsg.value = err instanceof ApiError ? err.message : '加载日名册失败';
+    errorMsg.value = err instanceof Error && err.message ? err.message : $t('common.loadFailed');
   } finally {
     loading.value = false;
   }
@@ -353,7 +354,7 @@ async function singleSign(item: AttendanceRosterItem): Promise<void> {
       action,
       commandId: generateCommandId(),
     });
-    showToast(`已为 ${item.studentName} ${action === 'SIGN_IN' ? '签到' : '补签'}`, 'success');
+    showToast($t('staff.signedToast', { name: item.studentName, action: action === 'SIGN_IN' ? $t('staff.signIn') : $t('staff.supplement') }), 'success');
     await load();
   } catch (err) {
     handleWriteError(err);
@@ -400,7 +401,7 @@ async function submitReason(): Promise<void> {
   if (!activeItem.value) return;
   const reason = reasonText.value.trim();
   if (!reason) {
-    showToast('请填写操作原因');
+    showToast($t('staff.reasonRequired'));
     return;
   }
   try {
@@ -413,7 +414,7 @@ async function submitReason(): Promise<void> {
       commandId: generateCommandId(),
     });
     reasonSheetOpen.value = false;
-    showToast(reasonAction.value === 'CANCEL' ? '已撤销签到' : '已修正考勤', 'success');
+    showToast(reasonAction.value === 'CANCEL' ? $t('staff.cancelledToast') : $t('staff.correctedToast'), 'success');
     await load();
   } catch (err) {
     handleWriteError(err);
@@ -421,12 +422,12 @@ async function submitReason(): Promise<void> {
 }
 
 function handleWriteError(err: unknown): void {
-  if (err instanceof ApiError && err.code === 90009) {
-    showToast('数据已被他人更新，正在刷新最新状态');
+  if (isApiError(err) && err.code === 90009) {
+    showToast($t('staff.conflictRefreshToast'));
     load();
     return;
   }
-  showToast(err instanceof ApiError ? err.message : '操作失败，请重试');
+  showToast(err instanceof Error && err.message ? err.message : $t('common.loadFailed'));
 }
 
 async function openGuardians(studentId: string, name: string): Promise<void> {
@@ -438,7 +439,7 @@ async function openGuardians(studentId: string, name: string): Promise<void> {
     const res = await getRosterStudentGuardiansApi(clazzId.value, studentId, campusId.value);
     guardianList.value = res.items;
   } catch (err) {
-    showToast(err instanceof ApiError ? err.message : '无法读取家长联系方式');
+    showToast(err instanceof Error && err.message ? err.message : $t('common.loadFailed'));
   } finally {
     guardiansLoading.value = false;
   }
