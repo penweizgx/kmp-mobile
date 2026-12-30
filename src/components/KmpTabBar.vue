@@ -50,6 +50,9 @@ function navigate(url: string, key: string): void {
   left: 0;
   right: 0;
   bottom: 0;
+  width: 100%;
+  max-width: var(--kmp-h5-max-width);
+  margin: 0 auto;
   background-color: #ffffff;
   border-top: 1px solid var(--kmp-border-hairline);
   display: flex;

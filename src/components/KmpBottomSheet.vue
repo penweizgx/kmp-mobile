@@ -28,7 +28,13 @@ function close(): void {
 <style scoped>
 .kmp-sheet-mask {
   position: fixed;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: var(--kmp-h5-max-width);
+  margin: 0 auto;
   background-color: rgba(15, 23, 42, 0.38);
   z-index: 200;
   display: flex;

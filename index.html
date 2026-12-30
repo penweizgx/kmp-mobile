@@ -16,6 +16,32 @@
         padding: 0;
         background-color: #f6f8fa;
       }
+      @media (min-width: 500px) {
+        html,
+        body {
+          background-color: #eef1f5;
+        }
+        #app,
+        uni-app {
+          width: 100%;
+          max-width: 430px;
+          min-height: 100vh;
+          margin: 0 auto;
+          background-color: #f6f8fa;
+          box-shadow: 0 0 28px rgba(15, 23, 42, 0.08);
+          position: relative;
+        }
+        uni-page-head .uni-page-head,
+        body uni-page-head .uni-page-head,
+        .uni-page-head {
+          left: 50% !important;
+          right: auto !important;
+          width: 100% !important;
+          max-width: 430px !important;
+          transform: translateX(-50%) !important;
+          box-sizing: border-box !important;
+        }
+      }
       .kmp-boot {
         min-height: 100vh;
         display: flex;

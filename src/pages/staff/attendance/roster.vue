@@ -482,6 +482,7 @@ function studentNameById(id: string): string {
 .check-box--on { background-color: var(--kmp-primary); border-color: var(--kmp-primary); }
 .batch-bar {
   position: fixed; left: 0; right: 0; bottom: 0;
+  width: 100%; max-width: var(--kmp-h5-max-width); margin: 0 auto;
   background-color: #ffffff; border-top: 1px solid var(--kmp-border-hairline);
   padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
   display: flex; justify-content: space-between; align-items: center; z-index: 120;

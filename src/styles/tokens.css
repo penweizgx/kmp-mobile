@@ -41,6 +41,9 @@ page {
 
   --kmp-font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Inter', sans-serif;
   --kmp-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --kmp-h5-max-width: 430px;
+  --kmp-desktop-canvas: #eef1f5;
 }
 
 .kmp-tabular {
